@@ -29,27 +29,40 @@
             const [tab, setTab] = useState("metrics");
 
             const fetchData = async () => {
-                setLoading(true);
-                try {
-                    const prompt = `Return ONLY a JSON object for ${ticker} stock. 
-                    Include: name, price, changePct, metrics (revenueB, netIncomeB, eps), 
-                    valuation (trailPE, forwardPE), and a short earnings summary.`;
-                    
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-                    });
-                    
-                    const result = await res.json();
-                    const rawText = result.candidates[0].content.parts[0].text;
-                    const cleanJson = JSON.parse(rawText.replace(/```json|```/g, ""));
-                    setData(cleanJson);
-                } catch (e) {
-                    alert("Error: Check your API Key or Ticker.");
-                }
-                setLoading(false);
-            };
+    if (API_KEY.includes("PASTE_YOUR_AIza_KEY")) {
+        alert("Enter your real API key from Google AI Studio first!");
+        return;
+    }
+    setLoading(true);
+    try {
+        // Updated to Gemini 2.5 Flash for 2026 compatibility
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
+        
+        const prompt = `Return ONLY a raw JSON object for ${ticker} stock. 
+        Structure: {"name": "Company", "price": 150.00, "metrics": {"revenueB": 10, "netIncomeB": 2, "eps": 1.5}, "valuation": {"trailPE": 20, "forwardPE": 18}, "summary": "Analysis here"}`;
+
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+
+        const result = await res.json();
+        
+        if (result.error) {
+            throw new Error(result.error.message);
+        }
+
+        const rawText = result.candidates[0].content.parts[0].text;
+        // This cleans up the AI's response so it doesn't crash
+        const cleanJson = JSON.parse(rawText.replace(/```json|```/g, "").trim());
+        setData(cleanJson);
+    } catch (e) {
+        console.error("Full Error:", e);
+        alert("ERROR: " + e.message);
+    }
+    setLoading(false);
+};
 
             return (
                 <div style={{ padding: 20, maxWidth: 900, margin: "auto" }}>
